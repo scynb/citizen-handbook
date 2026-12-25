@@ -164,5 +164,48 @@
     });
   });
 </script>
+
+<!-- ===== 动效库（渐进增强：库缺失时不影响原有功能） ===== -->
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="vendor/motion.js"></script>
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce) return;
+
+  /* 平滑滚动 Lenis */
+  if(typeof Lenis !== 'undefined'){
+    try{
+      var lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+      function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+      requestAnimationFrame(raf);
+    }catch(err){ /* 忽略：退回原生滚动 */ }
+  }
+
+  /* GSAP 入场：先确认库存在，元素初始保持可见，仅动画到目标态 */
+  if(typeof gsap !== 'undefined'){
+    try{
+      gsap.set('header > *', { opacity: 0, y: 16 });
+      gsap.set('.tile', { opacity: 0, y: 22 });
+      gsap.to('header > *', { opacity: 1, y: 0, duration: .6, ease: 'power2.out', stagger: .08, clearProps: 'transform' });
+      gsap.to('.tile', { opacity: 1, y: 0, duration: .55, ease: 'power2.out', stagger: .07, delay: .18, clearProps: 'transform' });
+    }catch(err){
+      /* 保证内容可见 */
+      gsap.set && gsap.set('header > *, .tile', { opacity: 1, clearProps: 'all' });
+    }
+  }
+
+  /* Motion One：印章轻微呼吸微动（悬停以外的微交互） */
+  if(typeof Motion !== 'undefined' && Motion.animate){
+    try{
+      var seal = document.querySelector('.seal');
+      if(seal){
+        Motion.animate(seal, { scale: [1, 1.06, 1] }, { duration: 2.6, repeat: Infinity, ease: 'easeInOut' });
+      }
+    }catch(err){ /* 忽略 */ }
+  }
+})();
+</script>
 </body>
 </html>

@@ -1334,5 +1334,73 @@ renderSection = function(id){
 /* ---- 启动 ---- */
 buildDrawer(); buildMini(); route();
 </script>
+
+<!-- ===== 动效库（渐进增强：库缺失时不影响原有路由/搜索/抽屉/弹窗） ===== -->
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/lenis.min.js"></script>
+<script src="../vendor/motion.js"></script>
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce) return;
+  var app = document.getElementById('app');
+
+  /* 平滑滚动 Lenis */
+  if(typeof Lenis !== 'undefined'){
+    try{
+      var lenis = new Lenis({ duration: 1.1, smoothWheel: true, smoothTouch: false });
+      function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+      requestAnimationFrame(raf);
+    }catch(err){ /* 退回原生滚动 */ }
+  }
+
+  /* 视图入场动画：from 起始态，库缺失或异常时元素保持可见 */
+  var enterSel = '.lead,.quick,.crumb,.sec-head,.card,.item,.sr-head,.sr-group,.empty-sr';
+  function playEnter(scope){
+    if(typeof gsap === 'undefined' || !scope) return;
+    var els = scope.querySelectorAll(enterSel);
+    if(!els.length) return;
+    try{
+      gsap.from(els, { opacity: 0, y: 16, duration: .5, ease: 'power2.out', stagger: .06, clearProps: 'transform,opacity' });
+    }catch(err){ /* 保持可见 */ }
+  }
+
+  /* 统计数字补间（等价 NumberFlow）：从 0 补到目标整数 */
+  function playStats(scope){
+    if(typeof gsap === 'undefined' || !scope) return;
+    var stats = scope.querySelectorAll('.stat b');
+    stats.forEach(function(el){
+      var target = parseInt(el.textContent, 10);
+      if(isNaN(target)) return;
+      el.textContent = '0';
+      try{
+        var obj = { v: 0 };
+        gsap.to(obj, { v: target, duration: .8, ease: 'power2.out', onUpdate: function(){ el.textContent = Math.round(obj.v); } });
+      }catch(err){ el.textContent = target; }
+    });
+  }
+
+  /* 监听 #app 重渲染（hash 路由 / 搜索均会重写 innerHTML），重新入场 */
+  if(window.MutationObserver){
+    var pending = false;
+    var mo = new MutationObserver(function(){
+      if(pending) return;
+      pending = true;
+      requestAnimationFrame(function(){ pending = false; playEnter(app); playStats(app); });
+    });
+    mo.observe(app, { childList: true, subtree: true });
+  } else {
+    playEnter(app); playStats(app);
+  }
+
+  /* Motion One：顶部印章轻微呼吸微动 */
+  if(typeof Motion !== 'undefined' && Motion.animate){
+    try{
+      var seal = document.querySelector('.seal');
+      if(seal) Motion.animate(seal, { scale: [1, 1.05, 1] }, { duration: 2.8, repeat: Infinity, ease: 'easeInOut' });
+    }catch(err){ /* 忽略 */ }
+  }
+})();
+</script>
 </body>
 </html>
